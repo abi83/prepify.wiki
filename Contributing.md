@@ -18,6 +18,18 @@ Anyone can open an issue or a PR here, which means issue text is untrusted input
 
 The point isn't distrust of contributors — it's that an unreviewed agent pipeline running on arbitrary public text is a real surface (spam, prompt injection aimed at the agent, wasted tokens on low-effort input), and a human gate before automation touches it closes that off cheaply.
 
+## Issue types
+
+Every issue is one of three types (a `type:*` label, template at `.github/ISSUE_TEMPLATE/`): **spike** (research/decision, no code deliverable — output is a write-up or ADR), **bug** (something is broken), **coding-task** (pure implementation work). The type decides which template shape an issue gets refined into.
+
+## Status pipeline
+
+`status:*` labels drive `.github/workflows/issue-pipeline.yml`, a two-phase, label-triggered GitHub Action:
+
+`needs-refinement` / `accepted` → **refine** agent → `refined` → **estimate** agent → `estimated` (+ a `size:*` label) → owner reviews → `ready` → picked up → `in-progress`
+
+Either phase can bail out to `needs-attention` instead of advancing — on a run failure, or when the agent needs an answer from the owner before it can safely continue (it comments with a specific question rather than guessing). Skipping straight to `refined` (bypassing the refine phase) is fine for issues that are already refined by hand — the estimate phase alone still runs.
+
 ## Epics and sub-issues
 
 Epics are tracking issues, not specs — they hold intent and scope, not a task list written as text. When an epic is broken down, each piece becomes its own issue and gets attached as a native GitHub sub-issue of the epic, so progress is visible on the epic itself rather than living in a checklist that drifts out of sync. Dependencies between sub-issues (what can't start before what) are called out in the sub-issue bodies, since GitHub's sub-issue relationship tracks parent/child, not ordering.
