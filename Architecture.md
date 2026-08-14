@@ -1,6 +1,6 @@
 # Architecture
 
-See [[Vision]] for where this is headed.
+See [[Vision]] for where this is headed. See [[ADR-Hosting-and-Backend]] for the hosting/backend platform decision behind the Next.js migration.
 
 ## Stack
 
