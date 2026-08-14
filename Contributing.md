@@ -17,3 +17,7 @@ Anyone can open an issue or a PR here, which means issue text is untrusted input
 - **External PRs** get the same reviewer-agent pass as agent-authored ones, but merge is always mine regardless of who or what opened it.
 
 The point isn't distrust of contributors — it's that an unreviewed agent pipeline running on arbitrary public text is a real surface (spam, prompt injection aimed at the agent, wasted tokens on low-effort input), and a human gate before automation touches it closes that off cheaply.
+
+## Epics and sub-issues
+
+Epics are tracking issues, not specs — they hold intent and scope, not a task list written as text. When an epic is broken down, each piece becomes its own issue and gets attached as a native GitHub sub-issue of the epic, so progress is visible on the epic itself rather than living in a checklist that drifts out of sync. Dependencies between sub-issues (what can't start before what) are called out in the sub-issue bodies, since GitHub's sub-issue relationship tracks parent/child, not ordering.
