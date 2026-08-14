@@ -1,145 +1,70 @@
 # Architecture
 
+See [[Vision]] for where this is headed.
+
 ## Stack
 
 | Concern | Solution |
 |---|---|
-| Frontend | React 18 + Vite (TypeScript, SPA) |
+| Frontend | React + Vite SPA (TypeScript) |
 | Auth | Supabase (Google OAuth) |
 | Database | Supabase Postgres + Row Level Security |
-| OCR | Tesseract.js (WASM, runs entirely in-browser) |
-| LLM | OpenAI API — BYOK (key stored in localStorage) |
+| OCR | OpenAI Vision — photo sent directly to OpenAI, extracts text and describes visual elements in one pass |
+| LLM | OpenAI API — BYOK, key held client-side |
 | Styling | CSS Modules |
+
+## What it does
+
+Upload textbook photos → a multi-agent pipeline extracts concepts and generates study questions (flashcards, choice, fill-the-gap, sorting) → study via flashcards, quiz, or scored test. Preps can be shared privately, via link, or publicly.
 
 ---
 
 ## Agent Pipeline
 
-Every upload triggers a multi-stage pipeline. All LLM calls go directly from the browser to OpenAI using the user's API key.
+Every upload triggers a multi-stage pipeline. All LLM calls go directly from the browser to OpenAI using the user's key — there is no backend proxy.
 
-### Stage 1 — Concept extraction
-
-Raw OCR text is split into overlapping chunks (`CHUNK_SIZE = 15 000` chars, `CHUNK_OVERLAP = 1 000`).
-Each chunk is sent to **ConceptExtractor** in parallel — one LLM call per chunk.
-
-If there is more than one chunk, **ConceptMerger** runs a single follow-up call to deduplicate and merge the concept lists across chunks. Single-chunk runs skip this step.
-
-### Stage 2 — Question generation (concurrent)
-
-**PrepNamer** fires in parallel with question generation — it names the prep from the concept list and saves the title as soon as it finishes, even if the pipeline is later cancelled.
-
-For each question slot, a **Builder** runs followed immediately by a **QuestionReviewer** — no synchronization barrier between slots. Up to 5 slots run concurrently (`CONCURRENCY = 5`).
-
-Five builder types:
-- `FlashcardBuilder`
-- `SingleChoiceBuilder`
-- `MultipleChoiceBuilder`
-- `FillTheGapBuilder`
-- `SortingBuilder`
-
-If the reviewer rejects a question, the builder retries once. A second failure leaves the slot empty; it is skipped on final assembly but retried on the next run (see crash recovery below).
-
-### Pipeline diagram
+1. **OCR + page structuring** — each image goes to OpenAI Vision, returning text plus detected visual elements.
+2. **Concept extraction** — page text is processed in parallel and merged into a single, deduplicated concept list; the prep is also classified (grade/discipline).
+3. **Question generation** — question builders (one per question type) run concurrently, each followed by a review step; a rejected question gets a limited retry before its slot is left for the next run.
+4. **Asset generation** — questions that call for a visual are routed to a type-specific agent (formula, molecule, diagram); not every visual type is implemented yet.
 
 ```
-raw text
-   │
-   ├─ chunk 1 ──► ConceptExtractor ─┐
-   ├─ chunk 2 ──► ConceptExtractor ─┤
-   └─ chunk N ──► ConceptExtractor ─┘
-                                    │
-                             ConceptMerger  (skipped on single chunk)
-                                    │
-                    ┌───────────────┴──────────────┐
-                    ▼                               ▼
-              PrepNamer                  QuestionBuilders × N
-           (fires in parallel)          (5 types, concurrent)
-                    │                               │
-                 title saved                 QuestionReviewer
-                                      (retries once on rejection)
-                                               │
-                                          Supabase
-                                  (questions + title persisted)
+photo(s) → OpenAI Vision → structured page (text + visual elements)
+   → concept extraction (parallel, then merged)
+   → classification + naming + question generation (concurrent, reviewed)
+   → asset generation where needed
+   → Supabase
 ```
 
----
-
-## Crash Recovery
-
-Pipeline state is checkpointed to Supabase after each completed step:
-- Concepts saved after Stage 1
-- Each question slot saved as it completes
-
-On resume, completed slots are loaded from the database and skipped — only missing slots are re-generated. The run record is deleted only once all slots are filled.
-
-This means a network drop or browser close mid-pipeline does not lose work.
+**Crash recovery:** progress is checkpointed as the pipeline runs, so an interrupted attempt resumes without redoing completed work. This covers already-saved work — the pipeline itself only progresses while a browser tab is running it (see open questions below).
 
 ---
 
 ## Data Model
 
-### preps
-| column | type | notes |
-|---|---|---|
-| id | uuid | PK |
-| user_id | uuid | FK → auth.users |
-| title | text | LLM-named |
-| raw_text | text | OCR output |
-| created_at | timestamptz | |
+- **preps** — owner, generated pages, visibility, classification metadata.
+- **questions** — typed content belonging to a prep, each with explanations and an optional visual hint.
+- **assets** — a generated visual attached to a question.
+- **attempts** — a scored study run against a prep.
 
-### questions
-| column | type | notes |
-|---|---|---|
-| id | uuid | PK |
-| prep_id | uuid | FK → preps |
-| type | text | `flashcard` · `single_choice` · `multiple_choice` · `fill_the_gap` · `sorting` |
-| content | jsonb | shape varies by type (see below) |
-| created_at | timestamptz | |
-
-Content shapes:
-```jsonc
-// flashcard
-{ "front": "...", "back": "..." }
-
-// single_choice / multiple_choice
-{ "question": "...", "options": ["A", "B", "C", "D"], "answer": ["B"] }
-
-// fill_the_gap
-{ "sentence": "The ___ is ...", "answer": "term" }
-
-// sorting
-{ "prompt": "Order these steps:", "items": ["step 1", "step 2", "step 3"] }
-```
-
-### attempts
-| column | type | notes |
-|---|---|---|
-| id | uuid | PK |
-| prep_id | uuid | FK → preps |
-| user_id | uuid | FK → auth.users |
-| mode | text | `quiz` · `test` |
-| score | int | correct answers |
-| total | int | total questions |
-| created_at | timestamptz | |
-
-All tables are protected by Row Level Security — users can only access their own rows.
+Row Level Security scopes access to the owner; shared preps (link/public) extend read access to their questions and assets.
 
 ---
 
 ## Key Routing
 
 ```
-Browser → OpenAI API  (user's key, stored in localStorage)
+Browser → OpenAI API (user's key)
 ```
 
-The key never touches any server. There is no backend proxy.
+The key never touches any server. There is no backend proxy today.
 
 ---
 
-## Text Limits
+## Open Architecture Questions
 
-| Limit | Value | Behaviour |
-|---|---|---|
-| `BYOK_TEXT_HARD_LIMIT` | 100 000 chars | UI prompts confirmation before truncating |
-| `CHUNK_SIZE` | 15 000 chars | ConceptExtractor input per chunk |
-| `CHUNK_OVERLAP` | 1 000 chars | Overlap to avoid splitting concepts at boundaries |
+Cross-cutting decisions not yet made:
+
+1. **Client-only vs. server-assisted execution.** Generation only runs while the initiating tab is open. Fine today; blocks true walk-away resilience, video rendering, and possibly voice quality. Needs a decision on whether/how to introduce server-side execution without breaking the BYOK trust model.
+2. **Per-user LLM transparency.** Only a rolled-up token count exists today. A real per-call log depends on the answer to (1) for how tamper-resistant it needs to be.
+3. **Content sourcing for images.** Fetching internet content implies a server-side step or a curated/licensed source — undecided.

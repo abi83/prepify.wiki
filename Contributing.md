@@ -1,0 +1,19 @@
+# Contributing
+
+How work gets proposed, built, and shipped — for me and for anyone else touching this public repo. See [[Vision]] for why; this page is about process, not direction.
+
+## The aspiration
+
+A mostly-automated delivery loop where my role is **approving tickets and approving PRs**, not writing code day to day: a draft idea gets refined and estimated by an agent, a coding agent picks up ready work and opens a PR against dev, a reviewer agent gives it one pass, and I do the final check and merge. Dev and prod are separate environments; prod only moves forward once dev has proven a change out. Quality gates (tests, linting, type-checking) stay non-agentic so agents are held to the same bar as anyone else.
+
+This automation is tooling, not a product feature — it isn't tracked as an epic, and it evolves in parallel with product work.
+
+## Trust boundary for a public repo
+
+Anyone can open an issue or a PR here, which means issue text is untrusted input the moment it isn't mine. Refinement and estimation agents don't run automatically on everything:
+
+- **Issues I write** enter the refinement pipeline automatically — I trust my own input.
+- **Issues opened by anyone else** sit untouched until I've looked at them. Nothing auto-refines, auto-estimates, or auto-labels them. If I want to pursue one, I bring it into the pipeline myself (relabel it or rewrite it as my own).
+- **External PRs** get the same reviewer-agent pass as agent-authored ones, but merge is always mine regardless of who or what opened it.
+
+The point isn't distrust of contributors — it's that an unreviewed agent pipeline running on arbitrary public text is a real surface (spam, prompt injection aimed at the agent, wasted tokens on low-effort input), and a human gate before automation touches it closes that off cheaply.
