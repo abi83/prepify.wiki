@@ -30,6 +30,10 @@ Every issue is one of three types (a `type:*` label, template at `.github/ISSUE_
 
 Either phase can bail out to `needs-attention` instead of advancing — on a run failure, or when the agent needs an answer from the owner before it can safely continue (it comments with a specific question rather than guessing). Skipping straight to `refined` (bypassing the refine phase) is fine for issues that are already refined by hand — the estimate phase alone still runs.
 
+## Commit and PR conventions
+
+PRs are squash-merged, so the PR title becomes the commit on main — write it as a [Conventional Commit](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, etc.). This isn't just a style preference: the release process reads commit history on main to decide the next version bump and to write the changelog, so an unconventional title becomes an unlabeled, invisible change in that history.
+
 ## Epics and sub-issues
 
 Epics are tracking issues, not specs — they hold intent and scope, not a task list written as text. When an epic is broken down, each piece becomes its own issue and gets attached as a native GitHub sub-issue of the epic, so progress is visible on the epic itself rather than living in a checklist that drifts out of sync. Dependencies between sub-issues (what can't start before what) are called out in the sub-issue bodies, since GitHub's sub-issue relationship tracks parent/child, not ordering.

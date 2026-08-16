@@ -1,5 +1,5 @@
 ---
-status: decided
+status: implemented
 decided: 2026-08-15
 decision: "Bundle 3 — GCP Cloud Run + Neon Postgres + Google Cloud Storage, auth in Next.js (Auth.js)"
 related_issues: [52, 53, 46]
@@ -7,7 +7,7 @@ related_issues: [52, 53, 46]
 
 # ADR: Hosting & Backend Bundle for the Next.js Migration
 
-**Status:** Accepted
+**Status:** Implemented
 **Related:** [[Architecture]] · GitHub #52 (hosting/pipeline fit) · #53 (data/storage fit) · part of #46
 
 ## Context

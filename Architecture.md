@@ -6,7 +6,7 @@ See [[Vision]] for where this is headed. See [[ADR-Hosting-and-Backend]] for the
 
 | Concern | Solution |
 |---|---|
-| Frontend | React + Vite SPA (TypeScript) |
+| Frontend | Next.js (App Router, TypeScript), client-rendered throughout |
 | Auth | Supabase (Google OAuth) |
 | Database | Supabase Postgres + Row Level Security |
 | OCR | OpenAI Vision — photo sent directly to OpenAI, extracts text and describes visual elements in one pass |
@@ -58,6 +58,12 @@ Browser → OpenAI API (user's key)
 ```
 
 The key never touches any server. There is no backend proxy today.
+
+---
+
+## Deployment
+
+Two environments, dev and prod, per [[ADR-Hosting-and-Backend]]. Every merge to the main branch deploys to dev automatically. A release process (semantic versioning derived from commit history, with a generated changelog) decides what's promotable; prod only ever deploys a released version, never an arbitrary merge, and that promotion requires manual approval. Rolling back prod means redeploying an earlier released version — no rebuild needed, since released versions are retained.
 
 ---
 
