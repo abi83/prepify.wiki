@@ -34,6 +34,8 @@ Either phase can bail out to `needs-attention` instead of advancing — on a run
 
 PRs are squash-merged, so the PR title becomes the commit on main — write it as a [Conventional Commit](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, etc.). This isn't just a style preference: the release process reads commit history on main to decide the next version bump and to write the changelog, so an unconventional title becomes an unlabeled, invisible change in that history.
 
+Branch names carry the same type prefix as the PR title they'll become: `<type>/<short-slug>`, e.g. `fix/auth-redirect-loop` for a PR titled `fix: ...`. Picking the branch prefix before knowing the PR title (or changing scope mid-branch without renaming) is how these drift apart — worth a second look at branch-creation time and again just before opening the PR.
+
 ## Epics and sub-issues
 
 Epics are tracking issues, not specs — they hold intent and scope, not a task list written as text. When an epic is broken down, each piece becomes its own issue and gets attached as a native GitHub sub-issue of the epic, so progress is visible on the epic itself rather than living in a checklist that drifts out of sync. Dependencies between sub-issues (what can't start before what) are called out in the sub-issue bodies, since GitHub's sub-issue relationship tracks parent/child, not ordering.
