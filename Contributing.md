@@ -37,3 +37,16 @@ PRs are squash-merged, so the PR title becomes the commit on main — write it a
 ## Epics and sub-issues
 
 Epics are tracking issues, not specs — they hold intent and scope, not a task list written as text. When an epic is broken down, each piece becomes its own issue and gets attached as a native GitHub sub-issue of the epic, so progress is visible on the epic itself rather than living in a checklist that drifts out of sync. Dependencies between sub-issues (what can't start before what) are called out in the sub-issue bodies, since GitHub's sub-issue relationship tracks parent/child, not ordering.
+
+## Definition of done
+
+- Every Acceptance Criteria checkbox is checked
+- Tests written for the change — placeholder until a real testing strategy exists (#78); once it does, this means whatever that strategy calls for
+- All automated checks green (build/test/lint in CI — more of these land as #78 progresses)
+- PR merged to main
+- For coding-task/bug: the change is verified actually working, not just green in isolation
+- For spikes: the decision and its Deliverable are written down somewhere durable (wiki/ADR), not just decided in someone's head
+
+## Closing and resolving
+
+State what was actually done or found, and the resulting status, in a comment when closing an issue that didn't close via a normal PR merge — investigated and turned out not reproducible, superseded, decided against, etc. Don't close those silently. If the work produced follow-ups, link them by number — GitHub's sub-issue relation is parent/child only, so a lateral "this investigation led to that follow-up" link stays a plain `#NN` reference in text.
