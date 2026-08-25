@@ -47,6 +47,12 @@ Epics are tracking issues, not specs — they hold intent and scope, not a task 
 - For coding-task/bug: the change is verified actually working, not just green in isolation
 - For spikes: the decision and its Deliverable are written down somewhere durable (wiki/ADR), not just decided in someone's head
 
+### Verifying "actually working"
+
+The goal: whichever agent implements a ticket does its best to exercise the real change itself — driving a real browser for UI (start the dev server, click through the actual flow, check console/network), making real API calls for backend changes, running real `terraform plan`/`state show` or `gcloud` calls for infra, actually running a migration against dev and checking the resulting schema — rather than treating green tests/type-checks as proof the feature itself works. Deploying to dev first (not just running locally) is often the most realistic way to verify, especially for anything infra- or environment-dependent.
+
+This is a direction to grow into, not a hard gate yet — the tooling to do this well (agents with browser/API/deploy access on every ticket) isn't fully wired up. Until it is: do as much of the above as the available tooling allows, and say explicitly what wasn't verified and why, rather than silently skipping it or claiming full verification that didn't happen.
+
 ## Closing and resolving
 
 State what was actually done or found, and the resulting status, in a comment when closing an issue that didn't close via a normal PR merge — investigated and turned out not reproducible, superseded, decided against, etc. Don't close those silently. If the work produced follow-ups, link them by number — GitHub's sub-issue relation is parent/child only, so a lateral "this investigation led to that follow-up" link stays a plain `#NN` reference in text.
