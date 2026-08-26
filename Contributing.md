@@ -24,11 +24,19 @@ Every issue is one of four types (a `type:*` label, template at `.github/ISSUE_T
 
 ## Status pipeline
 
-`status:*` labels drive `.github/workflows/issue-pipeline.yml`, a two-phase, label-triggered GitHub Action:
+`status:*` labels drive two label/event-triggered GitHub Actions:
 
-`needs-refinement` / `accepted` → **refine** agent → `refined` → **estimate** agent → `estimated` (+ a `size:*` label) → owner reviews → `ready` → picked up → `in-progress`
+`needs-refinement` / `accepted` → **refine** agent (`.github/workflows/issue-pipeline.yml`) → `refined` → **estimate** agent → `estimated` (+ a `size:*` label) → owner reviews → `ready`
 
 Either phase can bail out to `needs-attention` instead of advancing — on a run failure, or when the agent needs an answer from the owner before it can safely continue (it comments with a specific question rather than guessing). Skipping straight to `refined` (bypassing the refine phase) is fine for issues that are already refined by hand — the estimate phase alone still runs.
+
+From `ready`, `.github/workflows/code-pipeline.yml` picks up the implementation and review loop:
+
+`ready` → **coder** agent opens a PR → `in-progress` → `in-review` → **reviewer** agent submits a verdict → `changes-requested` (loops back to the coder, which pushes a fix and returns the ticket to `in-review`) or `approved`
+
+The `changes-requested` ↔ `in-review` loop is capped — after the reviewer requests changes twice without reaching `approved`, the ticket escalates straight to `needs-attention` instead of looping again, so a stuck exchange surfaces as needing a human rather than burning rounds indefinitely. Every one of these transitions (`in-review`, `changes-requested`, `approved`, the cap escalation) is applied by the workflow itself reading actual GitHub state — which PR exists, what verdict was actually submitted, how many rejections have piled up — never left to the agent to set correctly by instruction.
+
+`status:approved` doesn't mean merged: the reviewer's verdict is informational, and the owner still does the actual merge by hand regardless of it.
 
 ## Commit and PR conventions
 
