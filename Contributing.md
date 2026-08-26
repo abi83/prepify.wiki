@@ -20,7 +20,7 @@ The point isn't distrust of contributors — it's that an unreviewed agent pipel
 
 ## Issue types
 
-Every issue is one of three types (a `type:*` label, template at `.github/ISSUE_TEMPLATE/`): **spike** (research/decision, no code deliverable — output is a write-up or ADR), **bug** (something is broken), **coding-task** (pure implementation work). The type decides which template shape an issue gets refined into.
+Every issue is one of four types (a `type:*` label, template at `.github/ISSUE_TEMPLATE/`): **spike** (research/decision, no code deliverable — output is a write-up or ADR), **bug** (something is broken), **coding-task** (pure implementation work), **epic** (a raw idea or theme, not yet broken into tickets). The type decides which template shape an issue gets refined into. Epics skip the estimate phase — sizing intent before it's scoped into sub-issues doesn't mean anything — and go straight from `refined` to `ready`.
 
 ## Status pipeline
 
