@@ -15,7 +15,7 @@ related_issues: [76, 117, 118, 54, 46]
 The Next.js migration (#54) kept the existing CSS Modules approach as-is to stay in scope. Before finalizing Next.js coding guidelines or doing further UI work, this ADR records an explicit decision on styling and component strategy.
 
 Project characteristics that shape this decision:
-- **Small team today, but expected to grow soon.** The project owner's call: define the target state and land the shared-primitives foundation now, while the surface is still 15 CSS Module files and no shared primitives, rather than letting more ad-hoc UI accrete first and making the eventual convergence more expensive.
+- **Small team & project today but expected to grow.** The project owner's call: define the target state and land the shared-primitives foundation now, while the surface is still 15 CSS Module files and no shared primitives, rather than letting more ad-hoc UI accrete first and making the eventual convergence more expensive.
 - **Showcase-quality codebase** — the project is publicly visible (e.g. shared on LinkedIn), so code quality and polish matter.
 - **No complex design system yet** — 15 `*.module.css` files across `src/screens/` and `src/components/`, all hand-rolled, no shared `Button`/`Input`/primitives layer.
 - **No UI or headless-component library today** — components like `ShareModal` and `UploadModal` are custom-built from scratch, including their own modal/overlay behavior.
