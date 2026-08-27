@@ -15,8 +15,14 @@ Target state for styling and components, decided in [[ADR-Styling-and-UI-Framewo
 
 ## Styling
 
-- No new `*.module.css` files. Style with Tailwind utility classes in JSX.
+- Style with Tailwind utility classes in JSX. `*.module.css` is not used for new code.
 - Design tokens — color, spacing, radii, typography — are defined once in the Tailwind theme config, not as inline hex/px values scattered across components. If a value isn't in the theme yet and you need it more than once, add it to the theme rather than repeating a magic value.
+- Color palette stays deliberately small — a handful of named tokens, not a generated shade scale:
+  - One neutral pair: background and foreground.
+  - 1-2 brand colors.
+  - 1-2 accent/highlight colors, for emphasis that isn't a status.
+  - A fixed status set: success, warning, error, and info if the UI needs it.
+  A new color need is first checked against this set before a new token is added; the set stays this small by design, not by oversight. Exact values are fixed when the theme is implemented (#117); this is the shape the token set must have.
 - Keep utility class lists readable: group related classes (layout, then spacing, then color/typography) rather than a random order, and extract to a component when a class list gets long enough to hurt readability rather than fighting it inline.
 
 ## Composition
