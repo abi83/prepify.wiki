@@ -2,7 +2,7 @@
 
 Prepify started as a tool built for one person — my daughter. The goal now is to grow it into a **showcase-quality, multi-modal educational platform**, built almost entirely through an agentic development process, and documented publicly as case study in what an AI-native side project can look like.
 
-This page is the north star. [[Architecture]] documents how the system actually works today. [[Contributing/General]] documents how work gets proposed, built, and shipped. Epics and tickets with priorities, progress and details live in GitHub Issues/Projects.
+This page is the north star. [[Architecture]] documents how the system actually works today. [[Contributing]] documents how work gets proposed, built, and shipped. Epics and tickets with priorities, progress and details live in GitHub Issues/Projects.
 
 ---
 

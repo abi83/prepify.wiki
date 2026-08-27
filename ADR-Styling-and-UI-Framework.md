@@ -8,7 +8,7 @@ related_issues: [76, 117, 118, 54, 46]
 # ADR: Styling & UI Framework Approach
 
 **Status:** Implemented
-**Related:** [[Architecture]] · [[Contributing/UI-Guidelines]] · GitHub #76 (this spike) · #117 (foundation) · #118 (compliance) · follow-up from #54 (Next.js migration) · part of #46
+**Related:** [[Architecture]] · [[Contributing-UI-Guidelines]] · GitHub #76 (this spike) · #117 (foundation) · #118 (compliance) · follow-up from #54 (Next.js migration) · part of #46
 
 ## Context
 
@@ -46,7 +46,7 @@ Project characteristics that shape this decision:
 
 **Target state: Tailwind CSS + shadcn/ui**, with shadcn's copy-in components (built on Radix UI) as the project's shared primitives layer (`Button`, `Input`, `Select`, `Dialog`, etc.). This is the fastest path to an actual component library as the app grows, versus hand-styling each Radix primitive one at a time.
 
-**Land the foundation now, migrate the rest opportunistically against a written guideline.** #117 installs Tailwind + shadcn/ui and pilots the pattern on `ShareModal` (the concrete accessibility gap this ADR calls out). #118 brings the remaining CSS Modules and hand-rolled components into compliance with [[Contributing/UI-Guidelines]], scoped as "match the guideline," not a prescribed file-by-file rewrite.
+**Land the foundation now, migrate the rest opportunistically against a written guideline.** #117 installs Tailwind + shadcn/ui and pilots the pattern on `ShareModal` (the concrete accessibility gap this ADR calls out). #118 brings the remaining CSS Modules and hand-rolled components into compliance with [[Contributing-UI-Guidelines]], scoped as "match the guideline," not a prescribed file-by-file rewrite.
 
 Reasoning:
 1. **Tailwind over CSS Modules** — no longer a "no measurable value" question once a shared component library is the goal: shadcn/ui's speed and ecosystem support are built on Tailwind, and fighting that pairing (Radix + CSS Modules, hand-styled) is strictly slower to reach the same destination.
@@ -57,7 +57,7 @@ Reasoning:
 
 - All new UI work targets Tailwind + shadcn/ui components going forward — no new `*.module.css` files, no new hand-rolled interactive components.
 - Existing CSS Modules and hand-rolled components (`ShareModal`, `UploadModal`, and the rest of the 15 `*.module.css` files) migrate to the target state via #117 (foundation + pilot) and #118 (the rest, against the guideline).
-- [[Contributing/UI-Guidelines]] records when to use a shadcn primitive vs. custom composition, Tailwind usage conventions, and how design tokens (color, spacing, typography) are defined. This is the coding-guidelines follow-up this ADR was scoped to unblock.
+- [[Contributing-UI-Guidelines]] records when to use a shadcn primitive vs. custom composition, Tailwind usage conventions, and how design tokens (color, spacing, typography) are defined. This is the coding-guidelines follow-up this ADR was scoped to unblock.
 - CLAUDE.md's tech stack listing should be updated from "CSS Modules" to "Tailwind CSS + shadcn/ui" once the foundation and compliance follow-up tickets land.
 
 ## Sources / further reading

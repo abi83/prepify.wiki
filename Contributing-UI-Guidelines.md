@@ -1,6 +1,6 @@
 # UI & Design Guidelines
 
-Target state for styling and components, decided in [[ADR/Styling-and-UI-Framework]]. This page covers the *how* — day-to-day conventions for building UI — the ADR covers the *why*.
+Target state for styling and components, decided in [[ADR-Styling-and-UI-Framework]]. This page covers the *how* — day-to-day conventions for building UI — the ADR covers the *why*.
 
 ## Stack
 
