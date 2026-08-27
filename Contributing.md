@@ -46,7 +46,11 @@ Branch names carry the same type prefix as the PR title they'll become: `<type>/
 
 ## Epics and sub-issues
 
-Epics are tracking issues, not specs — they hold intent and scope, not a task list written as text. When an epic is broken down, each piece becomes its own issue and gets attached as a native GitHub sub-issue of the epic, so progress is visible on the epic itself rather than living in a checklist that drifts out of sync. Dependencies between sub-issues (what can't start before what) are called out in the sub-issue bodies, since GitHub's sub-issue relationship tracks parent/child, not ordering.
+Epics are tracking issues, not specs — they hold intent and scope, not a task list written as text. Only I create epics, or an agent creates one when I explicitly ask for it — never on an agent's own initiative while working an unrelated ticket.
+
+Every issue except bugs is a sub-issue of an epic. A coding-task or spike opened without a parent epic is missing a required link, not a valid standalone ticket — bugs are the one type that can stand alone, since a bug is found, not planned into a theme. When an epic is broken down, each piece becomes its own issue and gets attached as a native GitHub sub-issue of the epic (the "Parent issue" relation), so progress is visible on the epic itself rather than living in a checklist that drifts out of sync.
+
+Blocking dependencies between issues (what can't start before what) use GitHub's native "Blocked by" relation, not a plain-text `#NN` reference in the body. Set it via the web UI, or `gh api graphql` with the `addBlockedBy` mutation (`issueId` + `blockingIssueId`, both GraphQL node IDs) — `gh issue create`/`gh issue edit` have no flag for it. This is a different relation from sub-issues: sub-issue tracks epic membership, "Blocked by" tracks execution order.
 
 ## Definition of done
 
