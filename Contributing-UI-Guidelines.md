@@ -25,6 +25,18 @@ Target state for styling and components, decided in [[ADR-Styling-and-UI-Framewo
   A new color need is first checked against this set before a new token is added; the set stays this small by design, not by oversight. Exact values are fixed when the theme is implemented (#117); this is the shape the token set must have.
 - Keep utility class lists readable: group related classes (layout, then spacing, then color/typography) rather than a random order, and extract to a component when a class list gets long enough to hurt readability rather than fighting it inline.
 
+## Theming
+
+Light and dark themes are both supported, switchable at runtime — not light-only with dark bolted on later. Every color token above (neutral, brand, accent, status) is defined as a light/dark pair from the start; a component styled against the tokens works in both themes automatically. A component that hardcodes a color instead of using a token breaks this by construction.
+
+## Typography
+
+Two font tokens, not a font per component:
+- A **body font** for all running text and UI copy — this is the default typeface.
+- A **highlight font** for emphasis: headings, callouts, or other spots that should stand apart from body text.
+
+Both are defined once in the Tailwind theme and referenced by token, the same as color. `Inter` is already in use as the body font today (`src/index.css`) and is the natural default to carry forward; the highlight font is chosen when the theme is implemented (#117).
+
 ## Composition
 
 Feature components (`src/screens/*`, `src/components/*`) stay structured as they are today — they just compose shadcn primitives and Tailwind utilities instead of raw HTML with a `.module.css` file. A modal like `ShareModal` becomes a shadcn `Dialog` with Tailwind-styled content, not a hand-rolled overlay `div`.
