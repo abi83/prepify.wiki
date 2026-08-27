@@ -1,7 +1,7 @@
 ---
 status: implemented
 decided: 2026-08-26
-decision: "Target state: Tailwind CSS + shadcn/ui (Radix-based). Existing code migrates opportunistically against a written guideline, not in one dedicated rewrite."
+decision: "Target state: Tailwind CSS + shadcn/ui (Radix-based). #117 lands the foundation; #118 migrates the rest against a written guideline."
 related_issues: [76, 117, 118, 54, 46]
 ---
 
@@ -12,54 +12,53 @@ related_issues: [76, 117, 118, 54, 46]
 
 ## Context
 
-The Next.js migration (#54) kept the existing CSS Modules approach as-is to stay in scope. Before finalizing Next.js coding guidelines or doing further UI work, this ADR records an explicit decision on styling and component strategy.
+The Next.js migration (#54) kept CSS Modules as-is to stay in scope, leaving styling and components undecided. Current state:
 
-Project characteristics that shape this decision:
-- **Small team & project today but expected to grow.** The project owner's call: define the target state and land the shared-primitives foundation now, while the surface is still 15 CSS Module files and no shared primitives, rather than letting more ad-hoc UI accrete first and making the eventual convergence more expensive.
-- **Showcase-quality codebase** — the project is publicly visible (e.g. shared on LinkedIn), so code quality and polish matter.
-- **No complex design system yet** — 15 `*.module.css` files across `src/screens/` and `src/components/`, all hand-rolled, no shared `Button`/`Input`/primitives layer.
-- **No UI or headless-component library today** — components like `ShareModal` and `UploadModal` are custom-built from scratch, including their own modal/overlay behavior.
-- The project owner wants an explicit **target state**, not just a per-change judgment call, so that ongoing and new work has one clear direction to build toward instead of a mixed CSS-Modules/ad-hoc-primitives state accreting further. A written guideline is the deliverable, not a mandate to rewrite everything in one pass.
+- 15 `*.module.css` files (`src/screens/`, `src/components/`), all hand-written, no shared primitives.
+- No shared `Button`/`Input`/etc. layer — every screen builds its own controls.
+- `ShareModal.tsx` (a representative interactive component) has no focus trap, no Escape-to-close, no `role="dialog"`/`aria-modal`, and no focus return on close.
+- Codebase is expected to grow; migration cost compounds with every new component added under the old approach.
+
+This ADR fixes one target state for styling and components, recorded operationally in [[Contributing-UI-Guidelines]], so new work has a single direction instead of a per-change judgment call.
 
 ## Options Considered
 
-### Styling: CSS Modules (status quo) vs Tailwind CSS
+### Styling
 
-| | |
-|---|---|
-| Current state | 15 CSS Module files, all working, scoped per component by Next.js out of the box — zero extra config. |
-| Migration cost | Rewriting 15 files' worth of hand-written CSS into utility classes, plus retraining muscle memory — a real, bounded chunk of work, and the smallest it will ever be. |
-| Bundle size / performance | Negligible difference at this scale either way — not a deciding factor. |
-| Developer experience | CSS Modules: context-switch between component and `.module.css` file, but markup stays clean. Tailwind: no file-switching, styles live next to markup, at the cost of longer class strings in JSX. |
-| AI-tooling fit | Tailwind is the default output of most AI code generators and is better represented in LLM training data, so AI-assisted edits are more consistent in Tailwind — increasingly relevant as more of the codebase is written with agent assistance. |
-| Ecosystem | Tailwind is the majority choice for new Next.js projects in 2026 and is the default styling layer for `shadcn/ui` and similar component collections. |
+| Criterion | CSS Modules (status quo) | Tailwind CSS | Winner |
+|---|---|---|---|
+| Setup cost | Built into Next.js, zero config | Needs Tailwind config + PostCSS (one-time) | CSS Modules |
+| Cost to bring existing code to target state | None — already written | ~15 files rewritten as utility classes | CSS Modules |
+| shadcn/ui compatibility | Not supported — shadcn ships Tailwind-styled components | Native | Tailwind |
+| AI-assisted edit consistency | Less represented in LLM training data | Majority of AI-generated Next.js/React code in 2026 uses Tailwind | Tailwind |
+| Next.js ecosystem adoption, 2026 | Minority choice for new projects | Majority choice for new projects | Tailwind |
+| Bundle size at this project's scale | Negligible | Negligible | Tie |
 
-### Components: hand-rolled (status quo) vs headless primitives (Radix UI) vs shadcn/ui
+### Components
 
-| | |
-|---|---|
-| Hand-rolled (current) | Full control, zero dependencies — but real gaps exist today. `ShareModal` has no focus trap, no Escape-to-close, no `role="dialog"`/`aria-modal`, and no focus return on close. Reimplementing correct accessibility behavior for every interactive component (modals, dropdowns, selects) is a real, recurring cost, and there is still no shared `Button`/`Input` layer, so every screen re-solves the same visual decisions independently. |
-| Radix UI (headless primitives, unstyled) | Accessible primitives with no styling opinion — a valid pairing with CSS Modules, but building a full `Button`/`Input`/`Select`/`Dialog` primitives layer by hand on top of it is slow: every primitive needs its own hand-written stylesheet and variant system from scratch. |
-| shadcn/ui | Radix-based primitives, pre-styled with Tailwind, distributed as copy-in component source (not a dependency — the code lands in the repo and is fully editable). Gives a real `Button`/`Input`/`Dialog`/etc. component set immediately, at the cost of assuming Tailwind as the styling layer. |
+| Criterion | Hand-rolled (status quo) | Radix UI (bare, unstyled) | shadcn/ui | Winner |
+|---|---|---|---|---|
+| Accessibility (focus trap, ARIA, keyboard nav) | Missing — confirmed gap in `ShareModal.tsx` | Correct out of the box | Correct (built on Radix) | Radix / shadcn |
+| Shared `Button`/`Input`/`Dialog` set | None exists | None — each primitive hand-styled from scratch | Ships pre-styled, copy-in | shadcn/ui |
+| Ownership / lock-in | Full (all in-repo) | Full (plain npm dependency) | Full — components are copied into the repo, not installed as a black box | Tie |
+| Time to a working primitives layer | N/A, not built | Slow — style every primitive by hand | Fast — CLI copies ready components | shadcn/ui |
+| Styling-system dependency | None | None (unstyled) | Assumes Tailwind | Radix, but moot — Tailwind already wins above |
 
 ## Decision
 
-**Target state: Tailwind CSS + shadcn/ui**, with shadcn's copy-in components (built on Radix UI) as the project's shared primitives layer (`Button`, `Input`, `Select`, `Dialog`, etc.). This is the fastest path to an actual component library as the app grows, versus hand-styling each Radix primitive one at a time.
+**Tailwind CSS + shadcn/ui**, shadcn's Radix-based components as the shared primitives layer (`Button`, `Input`, `Select`, `Dialog`, etc.).
 
-**Land the foundation now, migrate the rest opportunistically against a written guideline.** #117 installs Tailwind + shadcn/ui and pilots the pattern on `ShareModal` (the concrete accessibility gap this ADR calls out). #118 brings the remaining CSS Modules and hand-rolled components into compliance with [[Contributing-UI-Guidelines]], scoped as "match the guideline," not a prescribed file-by-file rewrite.
-
-Reasoning:
-1. **Tailwind over CSS Modules** — no longer a "no measurable value" question once a shared component library is the goal: shadcn/ui's speed and ecosystem support are built on Tailwind, and fighting that pairing (Radix + CSS Modules, hand-styled) is strictly slower to reach the same destination.
-2. **shadcn/ui over bare Radix** — gives real `Button`/`Input`/etc. components on day one, fully owned (copied into the repo, not a black-box dependency), fixing both the missing-primitives gap and the accessibility gaps in components like `ShareModal` in one motion.
-3. **Foundation first, compliance second** — the tooling and first primitives (#117) have to exist before anything else can be migrated onto them (#118). Splitting them keeps the pilot small and reviewable instead of one large rewrite.
+- **Tailwind over CSS Modules**: wins 3 of 5 non-tied criteria above, and is a hard prerequisite for shadcn/ui, which wins the components comparison outright.
+- **shadcn/ui over bare Radix**: same accessibility fix, but ships a real component set immediately instead of requiring every primitive to be hand-styled first.
+- **Rollout, not a rewrite**: #117 installs the tooling and pilots the pattern on `ShareModal` — the one component with a confirmed, concrete accessibility gap. #118 migrates the remaining CSS Modules and hand-rolled components against [[Contributing-UI-Guidelines]] as its own follow-up, not a single large rewrite.
 
 ## Consequences
 
-- All new UI work targets Tailwind + shadcn/ui components going forward — no new `*.module.css` files, no new hand-rolled interactive components.
-- Existing CSS Modules and hand-rolled components (`ShareModal`, `UploadModal`, and the rest of the 15 `*.module.css` files) migrate to the target state via #117 (foundation + pilot) and #118 (the rest, against the guideline).
-- [[Contributing-UI-Guidelines]] records when to use a shadcn primitive vs. custom composition, Tailwind usage conventions, and how design tokens (color, spacing, typography) are defined. This is the coding-guidelines follow-up this ADR was scoped to unblock.
-- CLAUDE.md's tech stack listing should be updated from "CSS Modules" to "Tailwind CSS + shadcn/ui" once the foundation and compliance follow-up tickets land.
+- New UI work uses Tailwind + shadcn/ui — no new `*.module.css` files, no new hand-rolled interactive components.
+- `ShareModal`, `UploadModal`, and the remaining `*.module.css` files migrate via #117 (foundation + `ShareModal` pilot) and #118 (the rest).
+- [[Contributing-UI-Guidelines]] is the operational reference: when to use a shadcn primitive vs. custom composition, Tailwind conventions, design-token definitions.
+- CLAUDE.md's tech stack line changes from "CSS Modules" to "Tailwind CSS + shadcn/ui" once #117 and #118 land.
 
 ## Sources / further reading
 
-Researched in August 2026: comparative analysis of Tailwind vs CSS Modules tradeoffs (bundle size, DX, AI-tooling fit) and Radix UI vs shadcn/ui vs hand-rolled components for small Next.js projects, cross-referenced against this repo's actual CSS Module usage (`src/screens/`, `src/components/`) and a concrete accessibility gap found in `ShareModal.tsx`. As with the Hosting ADR, ecosystem framing shifts quickly — re-verify before treating "majority choice" claims as settled fact.
+Researched August 2026: Tailwind vs CSS Modules tradeoffs (bundle size, DX, AI-tooling fit) and Radix UI vs shadcn/ui vs hand-rolled components for small Next.js projects, cross-referenced against this repo's actual CSS Module usage and the accessibility gap in `ShareModal.tsx`. Ecosystem-adoption claims move fast — re-verify against current sources before treating "majority choice" as settled fact.
