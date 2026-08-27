@@ -44,6 +44,28 @@ PRs are squash-merged, so the PR title becomes the commit on main — write it a
 
 Branch names carry the same type prefix as the PR title they'll become: `<type>/<short-slug>`, e.g. `fix/auth-redirect-loop` for a PR titled `fix: ...`. Picking the branch prefix before knowing the PR title (or changing scope mid-branch without renaming) is how these drift apart — worth a second look at branch-creation time and again just before opening the PR.
 
+## Writing PRs and issues
+
+Keep them short and direct — the same conciseness bar as code and docs. Rationale, background, and root-cause analysis live on the issue; the PR says what changed and what to check.
+
+**PR body — three sections, nothing else:**
+
+- **What changed** — bullets, the diff itself
+- **Before merging** — checklist of anything the PR depends on: a new Actions variable or secret, a migration to run, a setting to flip. Create it as part of the work and tick the box — don't leave it as a prose instruction for the reviewer.
+- **After merging** — checklist of what to verify once it's live
+
+A **Notes** section is for a genuine exception (a known follow-up risk, a deliberate deviation), not a routine part of every PR.
+
+**Issue body** follows its `type:*` template — don't pad it past what the template asks for.
+
+## One PR, one concern
+
+Something out of scope spotted mid-work — dead code, a stale doc, a second bug — gets offered as a follow-up PR or a ticket, not folded into the current branch and not left as a "follow-up:" line in the PR body. A reviewer comment that exposes a real gap (undocumented config, a missing test) gets fixed on the branch, not answered with a reply alone.
+
+## Small changes skip the pipeline
+
+The refine → estimate → ready loop is for work that benefits from being scoped and sized first. It's not a mandatory toll on every change. A small, obvious, self-contained fix — a typo, a wrong constant, a doc correction, a bug with a one-line cause — can go straight to a `fix:` PR with no ticket. The reviewer pass and the owner merge still apply; only the ticket ceremony is skipped.
+
 ## Epics and sub-issues
 
 Epics are tracking issues, not specs — they hold intent and scope, not a task list written as text. Only I create epics, or an agent creates one when I explicitly ask for it — never on an agent's own initiative while working an unrelated ticket.
