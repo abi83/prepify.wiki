@@ -39,7 +39,7 @@ Both are defined once in the Tailwind theme and referenced by token, the same as
 
 ## Composition
 
-Feature components (`src/screens/*`, `src/components/*`) stay structured as they are today — they just compose shadcn primitives and Tailwind utilities instead of raw HTML with a `.module.css` file. A modal like `ShareModal` becomes a shadcn `Dialog` with Tailwind-styled content, not a hand-rolled overlay `div`.
+Feature components compose shadcn primitives and Tailwind utilities instead of raw HTML with a `.module.css` file. A modal like `ShareModal` becomes a shadcn `Dialog` with Tailwind-styled content, not a hand-rolled overlay `div`.
 
 ## Migrating existing code
 
