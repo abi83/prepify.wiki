@@ -10,7 +10,7 @@ Target state for styling and components, decided in [[ADR-Styling-and-UI-Framewo
 
 - Anything interactive — dialogs, dropdowns, selects, tooltips, form controls — is built on a shadcn primitive, not hand-rolled. Radix (which shadcn wraps) solves focus management, keyboard navigation, and ARIA correctly; reimplementing that per-component is both wasted effort and an accessibility risk.
 - Add a new primitive with the shadcn CLI (`npx shadcn add <name>`) into `src/components/ui/`. It's copied into the repo, not installed as an opaque dependency — edit it freely once it's in.
-- Before adding a new primitive, check `src/components/ui/` for one that already covers the need.
+- Before adding a new primitive, check `src/components/ui/` for one that already covers the need — including one that could reasonably be *extended* (a new prop, a variant) to cover it, not just an exact match. Prefer a small set of configurable primitives over a growing set of narrow, near-duplicate ones; a new need that's a variation on an existing primitive is a reason to extend it, not to add a sibling component next to it.
 - Purely presentational, non-interactive elements (a static card layout, a section header) don't need a shadcn primitive — compose them directly with Tailwind utilities.
 
 ## Styling
