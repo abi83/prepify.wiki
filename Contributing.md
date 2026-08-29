@@ -24,19 +24,64 @@ Every issue is one of four types (a `type:*` label, template at `.github/ISSUE_T
 
 ## Status pipeline
 
-`status:*` labels drive two label/event-triggered GitHub Actions:
+State tracking is deliberately thin. The **issue `status:*` label** answers one question — *does a human need to act?* — and nothing finer. Everything about *where a PR is* (approved, changes requested, checks red) is read from **GitHub's own native PR state**, not mirrored into labels. The only PR labels are `pr:coding` / `pr:in-review`, which mark **which agent is currently working the PR** — a hint for humans and for future agents in the loop, not a state machine.
 
-`needs-refinement` / `accepted` → **refine** agent (`.github/workflows/issue-pipeline.yml`) → `refined` → **estimate** agent → `estimated` (+ a `size:*` label) → owner reviews → `ready`
+### Refinement (issue-pipeline)
+
+`needs-refinement` → **refine** agent → `refined` → **estimate** agent → `estimated` (+ a `size:*` label) → owner reviews → `ready`
 
 Either phase can bail out to `needs-attention` instead of advancing — on a run failure, or when the agent needs an answer from the owner before it can safely continue (it comments with a specific question rather than guessing). Skipping straight to `refined` (bypassing the refine phase) is fine for issues that are already refined by hand — the estimate phase alone still runs.
 
-From `ready`, `.github/workflows/code-pipeline.yml` picks up the implementation and review loop:
+### Implementation and review (code-pipeline)
 
-`ready` → **coder** agent opens a PR → `in-progress` → `in-review` → **reviewer** agent submits a verdict → `approved`, or `changes-requested` → one automatic fix round back through the coder → `in-review` again
+From `ready`, the issue moves to `in-progress` and **stays there for the entire active run** — coding, review, the fix round, and an approved-but-not-yet-merged PR all sit under it. It leaves `in-progress` only by being **closed on merge**, or by going to `needs-attention` when a human is needed.
 
-The fix loop is deliberately shallow: the reviewer gets a single automatic fix round. If the re-review still requests changes, the ticket escalates to `needs-attention` for a human instead of looping — a design bet that a second failed pass is better spent on a person than on another agent round. A fix round that *crashes* (rather than being rejected) resets the ticket to a re-runnable state and doesn't consume that one round. Every transition here — `in-review`, `changes-requested`, `approved`, the escalation — is set by the workflow from actual GitHub state (which PR exists, what verdict was submitted), never by the agent following an instruction.
+| Issue `status:*` | Meaning |
+|---|---|
+| `ready` | owner-approved, pipeline may pick it up |
+| `in-progress` | pipeline owns it (incl. an approved PR awaiting merge) — no human action needed |
+| `needs-attention` | pipeline stopped — failure, unanswered question, round cap, or red checks |
 
-`status:approved` doesn't mean merged: the reviewer's verdict is informational, and the owner still does the actual merge by hand regardless of it.
+| PR `pr:*` | Meaning |
+|---|---|
+| `pr:coding` | coder agent is working the PR (a fix round) |
+| `pr:in-review` | reviewer agent is working the PR (including waiting for checks) |
+| *(no `pr:*` label)* | no agent active — ball is with a human: mergeable, `needs-attention`, or checks still running |
+
+An approved PR is found the normal GitHub way — `gh pr list --search "review:approved"`, or the checks/review column in the PR list. Red checks are red checks. None of that is duplicated into a label.
+
+### The loop
+
+```mermaid
+stateDiagram-v2
+    [*] --> ready
+    ready --> in_progress: coder picks up
+
+    state in_progress {
+        [*] --> coding: (no PR yet)
+        coding --> in_review: PR opened / fix pushed
+        in_review --> coding: reviewer REQUEST_CHANGES (1st) → fix round
+        in_review --> pr_approved: reviewer APPROVE
+    }
+
+    in_progress --> [*]: owner merges the approved PR (issue closes)
+    in_progress --> needs_attention: red test/build check
+    in_progress --> needs_attention: 2nd REQUEST_CHANGES (round cap)
+    in_progress --> needs_attention: agent crash / no PR / no verdict
+
+    needs_attention --> coding: human re-dispatches
+    note right of needs_attention
+        Coder runs tests before pushing, so a red
+        check is unexpected — it goes straight to a
+        human rather than looping back to the coder.
+    end note
+```
+
+The fix loop is deliberately shallow: the reviewer gets a single automatic fix round for a `REQUEST_CHANGES` verdict. A second rejection escalates to `needs-attention` rather than looping again — a bet that a second failed pass is better spent on a person. A fix round that *crashes* (rather than being rejected) leaves the run in a re-runnable state and doesn't consume that round.
+
+Test and build are gated non-agentically: the `test` and `build` CI checks are the single source of truth for "is it green". The reviewer waits for both and never runs them itself; a red check sends the issue to `needs-attention` with no coder retry, because the coder already runs tests before pushing.
+
+Every transition here is set by the workflow from actual GitHub state (which PR exists, which checks passed, what verdict was submitted), never by an agent following an instruction.
 
 ## Commit and PR conventions
 
