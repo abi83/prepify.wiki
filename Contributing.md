@@ -4,7 +4,7 @@ How work gets proposed, built, and shipped — for me and for anyone else touchi
 
 ## The aspiration
 
-A mostly-automated delivery loop where my role is **approving tickets and approving PRs**, not writing code day to day: a draft idea gets refined and estimated by an agent, a coding agent picks up ready work and opens a PR against dev, a reviewer agent gives it one pass, and I do the final check and merge. Dev and prod are separate environments; prod only moves forward once dev has proven a change out. Quality gates (tests, linting, type-checking) stay non-agentic so agents are held to the same bar as anyone else.
+A mostly-automated delivery loop where my role is **approving tickets and approving PRs**, not writing code day to day: a draft idea gets refined and estimated by an agent, a coding agent picks up ready work and opens a PR against dev, a reviewer agent reviews it and allows one automatic fix round, and I do the final check and merge. Dev and prod are separate environments; prod only moves forward once dev has proven a change out. Quality gates (tests, linting, type-checking) stay non-agentic so agents are held to the same bar as anyone else.
 
 This automation is tooling, not a product feature — it isn't tracked as an epic, and it evolves in parallel with product work.
 
@@ -32,9 +32,9 @@ Either phase can bail out to `needs-attention` instead of advancing — on a run
 
 From `ready`, `.github/workflows/code-pipeline.yml` picks up the implementation and review loop:
 
-`ready` → **coder** agent opens a PR → `in-progress` → `in-review` → **reviewer** agent submits a verdict → `changes-requested` (loops back to the coder, which pushes a fix and returns the ticket to `in-review`) or `approved`
+`ready` → **coder** agent opens a PR → `in-progress` → `in-review` → **reviewer** agent submits a verdict → `approved`, or `changes-requested` → one automatic fix round back through the coder → `in-review` again
 
-The `changes-requested` ↔ `in-review` loop is capped — after the reviewer requests changes twice without reaching `approved`, the ticket escalates straight to `needs-attention` instead of looping again, so a stuck exchange surfaces as needing a human rather than burning rounds indefinitely. Every one of these transitions (`in-review`, `changes-requested`, `approved`, the cap escalation) is applied by the workflow itself reading actual GitHub state — which PR exists, what verdict was actually submitted, how many rejections have piled up — never left to the agent to set correctly by instruction.
+The fix loop is deliberately shallow: the reviewer gets a single automatic fix round. If the re-review still requests changes, the ticket escalates to `needs-attention` for a human instead of looping — a design bet that a second failed pass is better spent on a person than on another agent round. A fix round that *crashes* (rather than being rejected) resets the ticket to a re-runnable state and doesn't consume that one round. Every transition here — `in-review`, `changes-requested`, `approved`, the escalation — is set by the workflow from actual GitHub state (which PR exists, what verdict was submitted), never by the agent following an instruction.
 
 `status:approved` doesn't mean merged: the reviewer's verdict is informational, and the owner still does the actual merge by hand regardless of it.
 
