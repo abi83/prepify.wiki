@@ -83,6 +83,10 @@ Test and build are gated non-agentically: the `test` and `build` CI checks are t
 
 Every transition here is set by the workflow from actual GitHub state (which PR exists, which checks passed, what verdict was submitted), never by an agent following an instruction.
 
+### Tuning the agent jobs
+
+Each agent job (refiner, estimator, coder, reviewer) reads its execution limits — model, max turns, wall-clock timeout, output-token ceiling, and a non-blocking cost-warning threshold — from a single checked-in config file (`.github/agent-pipeline.yml`), with a `defaults` block and per-agent overrides. This keeps every knob visible and adjustable in one place instead of scattered across workflow YAML. The file is schema-validated in CI; an invalid file fails the job like any other error and the standard failure comment points at the run. When the pipeline is consumed as a reusable App, this file is the installer repo's override layer over the App's abstract defaults.
+
 ## Commit and PR conventions
 
 PRs are squash-merged, so the PR title becomes the commit on main — write it as a [Conventional Commit](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, etc.). This isn't just a style preference: the release process reads commit history on main to decide the next version bump and to write the changelog, so an unconventional title becomes an unlabeled, invisible change in that history.
