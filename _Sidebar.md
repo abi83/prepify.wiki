@@ -6,6 +6,7 @@
 
 **Contributing**
 - [[Contributing]]
+- [[Contributing-Nextjs-Guidelines]]
 - [[Contributing-UI-Guidelines]]
 
 **ADRs**
