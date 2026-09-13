@@ -22,7 +22,7 @@ What's specific to Prepify is the trust boundary: issues I write enter the refin
 
 ## Commit and PR conventions
 
-PRs are squash-merged, so the PR title becomes the commit on main — write it as a [Conventional Commit](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, etc.). The labels are used in the release process.
+`main` is protected — no direct pushes, every change lands via a branch and a PR, no exceptions. PRs are squash-merged, so the PR title becomes the commit on main — write it as a [Conventional Commit](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, etc.). [release-please](https://github.com/googleapis/release-please) reads that commit history on `main` to derive version bumps and the changelog; a non-conventional title is an invisible, unlabeled change to it.
 
 ## Writing PRs and issues
 
@@ -42,12 +42,13 @@ A **Notes** section is for a genuine exception (a known follow-up needed, a deli
 
 Something out of scope spotted mid-work — dead code, a stale doc, a second bug — gets offered as a follow-up PR or a ticket in Notes, not folded into the current branch and not left as inline #fixme comment.
 A reviewer comment that exposes a real gap (undocumented config, a missing test) gets fixed on the branch, not answered with a reply alone.
-We try to keep PRs small and focused, target - up to 500 lines with exceptions up to 1000 for XL tickets. 
-Always link PR to the issue it implements. Use the `#NN` shorthand or the full URL to reference the issue in the PR description.
+Cap PR size at ~500 changed lines; a ticket labeled `size:XL` may go up to 1000.
+
+Every PR links every ticket it resolves via GitHub's native "Development" relation, not a plain-text `#NN` mention — this covers the issue being implemented, a followup issue it addresses, and a bug ticket for a regression the PR is fixing. If the PR fixes a bug that a prior PR introduced, also add a plain `#NN` reference to that prior PR.
 
 ## Small changes skip the pipeline
 
-The refine → estimate → ready loop is for work that benefits from being scoped and sized first. It's not a mandatory toll on every change. A small, obvious, self-contained fix — a typo, a wrong constant, a doc correction, a bug with a one-line cause — can go straight to a `fix:` PR with no ticket. The reviewer pass and the owner merge still apply; only the ticket ceremony is skipped.
+A change of ~10 lines skips the ticket entirely — no issue, no epic link, no Development relation — straight to a `fix:` PR. Above 10 lines, a ticket is required, sized and linked per the rules above. The reviewer pass and the owner merge always apply, regardless of size.
 
 ## Epics and sub-issues
 
