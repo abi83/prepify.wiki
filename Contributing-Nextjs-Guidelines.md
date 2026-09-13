@@ -25,7 +25,8 @@ Not the default — reach for it only when the plain page → props flow is actu
 ## Types
 
 - One pair per entity: `EntityBase` (list/reference fields) and `Entity extends EntityBase` (detail view, full relations). Extend an existing pair instead of forking a near-duplicate for a 1–2 field difference (no `PrepForCard` / `PrepForModal`).
-- Fixed value sets are enums, never string literals.
+- Fixed value sets are enums, never string literals. In this codebase that means an `as const` array plus a derived type (`export const DISCIPLINES = [...] as const; type Discipline = (typeof DISCIPLINES)[number]`) — not TypeScript's `enum` keyword. Pair it with a type-guard function (`value is Discipline`) wherever an untyped string needs to become one, instead of asserting with `as`.
+- Never cast with `as`. Narrow with a type guard, a validated parse, or a schema (zod) instead — an `as` asserts safety the compiler didn't check, and the two common spots it creeps in (a UI library callback handing back a raw `string`, a URL query param) are exactly where the value is least trustworthy. The only exception is an isolated file whose entire job is wrapping a library's own types — not a call site inside otherwise-normal feature code.
 
 ## Control flow
 
