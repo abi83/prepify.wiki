@@ -4,94 +4,25 @@ How work gets proposed, built, and shipped — for me and for anyone else touchi
 
 ## The aspiration
 
-A mostly-automated delivery loop where my role is **approving tickets and approving PRs**, not writing code day to day: a draft idea gets refined and estimated by an agent, a coding agent picks up ready work and opens a PR against dev, a reviewer agent reviews it and allows one automatic fix round, and I do the final check and merge. Dev and prod are separate environments; prod only moves forward once dev has proven a change out. Quality gates (tests, linting, type-checking) stay non-agentic so agents are held to the same bar as anyone else.
-
-This automation is tooling, not a product feature — it isn't tracked as an epic, and it evolves in parallel with product work.
+A mostly-automated delivery loop where owners role is **approving tickets and approving PRs**, not writing code day to day: a draft idea gets refined, estimated and implemented by set of [abi83/interns](https://github.com/abi83/interns#readme) agents and I do the final check and merge, focusing on product vision and strategy.
+Dev and prod are separate environments; prod only moves forward once new release is ready. Deterministic quality gates (automated tests, linting, type-checking, dependencies audit) help ensure quality, and the agents are held to the same bar as anyone else.
 
 ## Trust boundary for a public repo
 
-Anyone can open an issue or a PR here, which means issue text is untrusted input the moment it isn't mine. Refinement and estimation agents don't run automatically on everything:
-
-- **Issues I write** enter the refinement pipeline automatically — I trust my own input.
-- **Issues opened by anyone else** sit untouched until I've looked at them. Nothing auto-refines, auto-estimates, or auto-labels them. If I want to pursue one, I bring it into the pipeline myself (relabel it or rewrite it as my own).
-- **External PRs** get the same reviewer-agent pass as agent-authored ones, but merge is always mine regardless of who or what opened it.
-
-The point isn't distrust of contributors — it's that an unreviewed agent pipeline running on arbitrary public text is a real surface (spam, prompt injection aimed at the agent, wasted tokens on low-effort input), and a human gate before automation touches it closes that off cheaply.
+Anyone can open an issue or a PR here, but without owner direct approval issue cannot be processed, PR cannot be closed.
 
 ## Issue types
 
-Every issue is one of four types (a `type:*` label, template at `.github/ISSUE_TEMPLATE/`): **spike** (research/decision, no code deliverable — output is a write-up or ADR), **bug** (something is broken), **coding-task** (pure implementation work), **epic** (a raw idea or theme, not yet broken into tickets). The type decides which template shape an issue gets refined into. Epics skip the estimate phase — sizing intent before it's scoped into sub-issues doesn't mean anything — and go straight from `refined` to `ready`.
+Every issue is one of four types (a `type:*` label, template at `.github/ISSUE_TEMPLATE/`): **spike** (research/decision, no code deliverable — output is a write-up or ADR), **bug** (something is broken), **coding-task** (pure implementation work), **epic** (a bigger idea or set of features). 
 
-## Status pipeline
+## Implementation agentic pipeline
 
-State tracking is deliberately thin. The **issue `status:*` label** answers one question — *does a human need to act?* — and nothing finer. Everything about *where a PR is* (approved, changes requested, checks red) is read from **GitHub's own native PR state**, not mirrored into labels. The only PR labels are `pr:coding` / `pr:in-review`, which mark **which agent is currently working the PR** — a hint for humans and for future agents in the loop, not a state machine.
-
-### Refinement (issue-pipeline)
-
-`needs-refinement` → **refine** agent → `refined` → **estimate** agent → `estimated` (+ a `size:*` label) → owner reviews → `ready`
-
-Either phase can bail out to `needs-attention` instead of advancing — on a run failure, or when the agent needs an answer from the owner before it can safely continue (it comments with a specific question rather than guessing). Skipping straight to `refined` (bypassing the refine phase) is fine for issues that are already refined by hand — the estimate phase alone still runs.
-
-### Implementation and review (code-pipeline)
-
-From `ready`, the issue moves to `in-progress` and **stays there for the entire active run** — coding, review, the fix round, and an approved-but-not-yet-merged PR all sit under it. It leaves `in-progress` only by being **closed on merge**, or by going to `needs-attention` when a human is needed.
-
-| Issue `status:*` | Meaning |
-|---|---|
-| `ready` | owner-approved, pipeline may pick it up |
-| `in-progress` | pipeline owns it (incl. an approved PR awaiting merge) — no human action needed |
-| `needs-attention` | pipeline stopped — failure, unanswered question, round cap, or red checks |
-
-| PR `pr:*` | Meaning |
-|---|---|
-| `pr:coding` | coder agent is working the PR (a fix round) |
-| `pr:in-review` | reviewer agent is working the PR (including waiting for checks) |
-| *(no `pr:*` label)* | no agent active — ball is with a human: mergeable, `needs-attention`, or checks still running |
-
-An approved PR is found the normal GitHub way — `gh pr list --search "review:approved"`, or the checks/review column in the PR list. Red checks are red checks. None of that is duplicated into a label.
-
-### The loop
-
-```mermaid
-stateDiagram-v2
-    [*] --> ready
-    ready --> in_progress: coder picks up
-
-    state in_progress {
-        [*] --> coding: (no PR yet)
-        coding --> in_review: PR opened / fix pushed
-        in_review --> coding: reviewer REQUEST_CHANGES (1st) → fix round
-        in_review --> pr_approved: reviewer APPROVE
-    }
-
-    in_progress --> [*]: owner merges the approved PR (issue closes)
-    in_progress --> needs_attention: red test/build check
-    in_progress --> needs_attention: 2nd REQUEST_CHANGES (round cap)
-    in_progress --> needs_attention: agent crash / no PR / no verdict
-
-    needs_attention --> coding: human re-dispatches
-    note right of needs_attention
-        Coder runs tests before pushing, so a red
-        check is unexpected — it goes straight to a
-        human rather than looping back to the coder.
-    end note
-```
-
-The fix loop is deliberately shallow: the reviewer gets a single automatic fix round for a `REQUEST_CHANGES` verdict. A second rejection escalates to `needs-attention` rather than looping again — a bet that a second failed pass is better spent on a person. A fix round that *crashes* (rather than being rejected) leaves the run in a re-runnable state and doesn't consume that round.
-
-Test and build are gated non-agentically: the `test` and `build` CI checks are the single source of truth for "is it green". The reviewer waits for both and never runs them itself; a red check sends the issue to `needs-attention` with no coder retry, because the coder already runs tests before pushing.
-
-Every transition here is set by the workflow from actual GitHub state (which PR exists, which checks passed, what verdict was submitted), never by an agent following an instruction.
-
-### Tuning the agent jobs
-
-Each agent job (refiner, estimator, coder, reviewer) reads its execution limits — model, max turns, wall-clock timeout, output-token ceiling, and a non-blocking cost-warning threshold — from a single checked-in config file (`.github/agent-pipeline.yml`), with a `defaults` block and per-agent overrides. This keeps every knob visible and adjustable in one place instead of scattered across workflow YAML. The file is schema-validated in CI; an invalid file fails the job like any other error and the standard failure comment points at the run. When the pipeline is consumed as a reusable App, this file is the installer repo's override layer over the App's abstract defaults.
+For tracking issues we are adopting the refine → estimate → code → review pipeline (labels, state machine, the fix-round loop, per-agent tuning in `.github/agent-pipeline.yml`) are used directly from [abi83/interns](https://github.com/abi83/interns#readme) product. 
+What's specific to Prepify is the trust boundary: issues I write enter the refinement pipeline automatically; issues opened by anyone else sit untouched until I've looked at them and brought them in myself (see above). Merge is always mine, regardless of who or what opened the PR.
 
 ## Commit and PR conventions
 
-PRs are squash-merged, so the PR title becomes the commit on main — write it as a [Conventional Commit](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, etc.). This isn't just a style preference: the release process reads commit history on main to decide the next version bump and to write the changelog, so an unconventional title becomes an unlabeled, invisible change in that history.
-
-Branch names carry the same type prefix as the PR title they'll become: `<type>/<short-slug>`, e.g. `fix/auth-redirect-loop` for a PR titled `fix: ...`. Picking the branch prefix before knowing the PR title (or changing scope mid-branch without renaming) is how these drift apart — worth a second look at branch-creation time and again just before opening the PR.
+PRs are squash-merged, so the PR title becomes the commit on main — write it as a [Conventional Commit](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, etc.). The labels are used in the release process.
 
 ## Writing PRs and issues
 
@@ -100,16 +31,19 @@ Keep them short and direct — the same conciseness bar as code and docs. Ration
 **PR body — three sections, nothing else:**
 
 - **What changed** — bullets, the diff itself
-- **Before merging** — checklist of anything the PR depends on: a new Actions variable or secret, a migration to run, a setting to flip. Create it as part of the work and tick the box — don't leave it as a prose instruction for the reviewer.
+- **Before merging** — checklist of anything the PR depends on: a new Actions variable or secret, a migration to run, a setting to flip. Create it as part of the work and tick the box.
 - **After merging** — checklist of what to verify once it's live
 
-A **Notes** section is for a genuine exception (a known follow-up risk, a deliberate deviation), not a routine part of every PR.
+A **Notes** section is for a genuine exception (a known follow-up needed, a deliberate deviation), not a routine part of every PR.
 
 **Issue body** follows its `type:*` template — don't pad it past what the template asks for.
 
 ## One PR, one concern
 
-Something out of scope spotted mid-work — dead code, a stale doc, a second bug — gets offered as a follow-up PR or a ticket, not folded into the current branch and not left as a "follow-up:" line in the PR body. A reviewer comment that exposes a real gap (undocumented config, a missing test) gets fixed on the branch, not answered with a reply alone.
+Something out of scope spotted mid-work — dead code, a stale doc, a second bug — gets offered as a follow-up PR or a ticket in Notes, not folded into the current branch and not left as inline #fixme comment.
+A reviewer comment that exposes a real gap (undocumented config, a missing test) gets fixed on the branch, not answered with a reply alone.
+We try to keep PRs small and focused, target - up to 500 lines with exceptions up to 1000 for XL tickets. 
+Always link PR to the issue it implements. Use the `#NN` shorthand or the full URL to reference the issue in the PR description.
 
 ## Small changes skip the pipeline
 
@@ -129,6 +63,7 @@ Blocking dependencies between issues (what can't start before what) use GitHub's
 - Tests written for the change — placeholder until a real testing strategy exists (#78); once it does, this means whatever that strategy calls for
 - All automated checks green (build/test/lint in CI — more of these land as #78 progresses)
 - PR merged to main
+- Wiki updated if the change affects any documented behavior
 - For coding-task/bug: the change is verified actually working, not just green in isolation
 - For spikes: the decision and its Deliverable are written down somewhere durable (wiki/ADR), not just decided in someone's head
 
