@@ -15,7 +15,8 @@ Not the default — reach for it only when the plain page → props flow is actu
 
 ## File & naming conventions
 
-- `src/actions/<entity>.ts` — kebab-case, `"use server"`, named exports. Export each action's return type alongside it.
+- `src/actions/<entity>.ts` — kebab-case, `"use server"`, named exports. Export each action's return type alongside it. Owns the request boundary: auth, input validation, cache revalidation. Calls a service when there's real business logic; calls a repository directly only for a pure passthrough (fetch, list, insert with no logic attached).
+- `src/services/<entity>.ts` — business logic that doesn't belong in a single repository call: calculations, orchestrating several repositories, business-specific mapping. Named exports, no framework imports (no `"use server"`, no `next/cache`) — services stay callable outside a request.
 - `src/repositories/<entity>.ts` — Prisma queries only, no business logic.
 - `src/components/<domain>/Component.tsx` — PascalCase, named export, `"use client"` when interactive.
 - `src/components/ui/*` — business-agnostic primitives; check here before writing a new one (see [[Contributing-UI-Guidelines]]).
@@ -28,7 +29,7 @@ Not the default — reach for it only when the plain page → props flow is actu
 
 ## Control flow
 
-- Fail fast: invalid state throws, it doesn't fall back to a default or an empty result. A `catch` that swallows and returns `[]` or `null` hides the bug it should surface.
+- Fail fast: invalid state throws, it doesn't fall back to a default or an empty result unless naturally needed. A `catch` that swallows and returns `[]` or `null` hides the bug it should surface.
 - No nested if-else — use guard clauses / early returns. If a function still needs nesting after that, extract a function.
 - No silent default case on an unsupported enum/union value — handle it explicitly or throw.
 - Minimize optional fields. An optional field is a claim that both the present and absent shape are valid — don't make it optional just because one code path happens not to set it.
