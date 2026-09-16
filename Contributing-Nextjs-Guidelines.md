@@ -20,7 +20,7 @@ Not the default — reach for it only when the plain page → props flow is actu
 - `src/repositories/<entity>.ts` — Prisma queries only, no business logic.
 - `src/components/<domain>/Component.tsx` — PascalCase, named export, `"use client"` when interactive.
 - `src/components/ui/*` — business-agnostic primitives; check here before writing a new one (see [[Contributing-UI-Guidelines]]).
-- `src/screens/*.tsx` is legacy — don't extend it. New pages follow the `page.tsx` + server-action flow.
+- Route-specific client components live alongside their route's `page.tsx` (e.g. `app/catalog/CatalogPage.tsx`). New pages follow the `page.tsx` + server-action flow.
 
 ## Types
 
