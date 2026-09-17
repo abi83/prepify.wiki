@@ -8,7 +8,8 @@ Code-level conventions for Next.js/React/TypeScript in this repo. Companion to [
 - Authenticated/personal pages (prep creation, dashboard) can relax this: a self-contained client component may fetch its own data via a server action instead of threading it through props from `page.tsx`, when that measurably cuts prop-drilling or complexity.
 Not the default — reach for it only when the plain page → props flow is actually getting in the way.
 - A component that fetches its own data uses a route-level `loading.tsx` for the loading state, not a hand-rolled spinner (see #79).
-- Mutations go through server actions, not API routes.
+- Mutations go through server actions, not API routes. Mutating server actions call `revalidatePath` — the client receives fresh data through props on the next render, no `router.refresh()` or mirrored `useState` needed.
+- Client components receive server data through props and use it directly. Do not mirror props in `useState` + `useEffect` to sync them — that duplicates the data flow Next.js already manages. Only hold local state for values the component mutates independently of the server (UI toggles, in-progress pipeline output, form input).
 - Shareable/bookmarkable page state (filters, tab, progress) lives in the URL query string, not client state.
 - Internal navigation: `Link` for links, `useRouter` for imperative navigation, `redirect` for server-side. Never a bare `<a>` for an internal route.
 - Images: always `Image` from `next/image`, never `<img>`.
