@@ -13,10 +13,13 @@ Dev and prod are separate environments; prod only moves forward once new release
 
 Anyone can open an issue or a PR here, but without owner direct approval issue cannot be processed, PR cannot be closed.
 
-### Implementation agentic pipeline
+### Interns pipeline
 
-For tracking issues we are adopting the refine → estimate → code → review pipeline (labels, state machine, the fix-round loop, per-agent tuning in `.github/agent-pipeline.yml`) are used directly from [abi83/interns](https://github.com/abi83/interns#readme) product.
-What's specific to Prepify is the trust boundary: issues I write enter the refinement pipeline automatically; issues opened by anyone else sit untouched until I've looked at them and brought them in myself (see above). Merge is always mine, regardless of who or what opened the PR.
+Issue tracking uses the refine → estimate → code → review flow from [abi83/interns](https://github.com/abi83/interns#readme) — labels, state machine, fix-round loop, per-agent tuning in `.github/interns.yml` all come from there directly.
+
+What's specific to Prepify is the trust boundary: issues I write enter the interns pipeline automatically; issues opened by anyone else sit untouched until I've looked at them and brought them in myself (see above). Merge is always mine, regardless of who or what opened the PR.
+
+Run metrics: [abi83.github.io/prepify/interns-metrics](https://abi83.github.io/prepify/interns-metrics/)
 
 ## Code conventions
 
@@ -30,24 +33,13 @@ Read both before opening a coding-task PR.
 
 ### Issue types
 
-Every issue is one of four types, each with a `type:*` label and a template at `.github/ISSUE_TEMPLATE/`:
-
-| Type | Label | Deliverable |
-|---|---|---|
-| Spike | `type:spike` | research/decision, no code — a write-up or ADR |
-| Bug | `type:bug` | something is broken |
-| Coding-task | `type:coding-task` | implementation work |
-| Epic | `type:epic` | a bigger idea or set of features |
-
-Issue body follows its `type:*` template — don't pad it past what the template asks for.
+Issue types, labels, and templates follow [abi83/interns](https://github.com/abi83/interns#readme) conventions. Issue body follows its `type:*` template — don't pad it past what the template asks for.
 
 ### Epics and sub-issues
 
-Epics are tracking issues, not specs — they hold intent and scope, not a task list written as text. Only I create epics, or an agent creates one when I explicitly ask for it.
+Epic structure follows [abi83/interns](https://github.com/abi83/interns#readme) conventions. Only I create epics (or an agent when I explicitly ask). Every issue except bugs is a sub-issue of an epic — a coding-task or spike without a parent is invalid. Bugs can stand alone.
 
-Every issue except bugs is a sub-issue of an epic. A coding-task or spike opened without a parent are invalid. Bugs are the one type that can optionally stand alone. When an epic is broken down, each piece becomes its own issue and gets attached as a native GitHub sub-issue of the epic, so progress is visible on the epic itself rather than living in a checklist that drifts out of sync.
-
-Two distinct native GitHub relations are in play — always use these, a plain-text `#NN` reference can be used as additional (in context) link, but not as a replacement of native relations:
+Two distinct native GitHub relations are in play — always use these; a plain-text `#NN` reference can be used as an additional (in-context) link, but not as a replacement:
 
 | Relation | Tracks | How to set                                                                                                           |
 |---|---|----------------------------------------------------------------------------------------------------------------------|
