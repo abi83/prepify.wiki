@@ -12,3 +12,4 @@
 **ADRs**
 - [[ADR-Hosting-and-Backend]]
 - [[ADR-Styling-and-UI-Framework]]
+- [[ADR-Pipeline-Job-Model]]
